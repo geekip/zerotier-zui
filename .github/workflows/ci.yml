@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci
+      - run: npm --prefix web run check
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - run: npm --prefix web run test:review
+      - run: make package
+      - run: go test -race ./...
+      - name: Verify Linux amd64 package
+        working-directory: build
+        run: |
+          archive=zerotier-zui-linux-amd64.tar.gz
+          test "$(tar -tzf "$archive")" = zerotier-zui
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          version=$("$RUNNER_TEMP/zerotier-zui" --version)
+          echo "$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$version" = "zerotier-zui $GITHUB_REF_NAME"
+          fi
+          sha256sum "$archive" > SHA256SUMS
+      - name: Store verified release files
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-amd64
+          path: |
+            build/zerotier-zui-linux-amd64.tar.gz
+            build/SHA256SUMS
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-linux-amd64
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check SHA256SUMS
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists"
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes \
+            zerotier-zui-linux-amd64.tar.gz SHA256SUMS

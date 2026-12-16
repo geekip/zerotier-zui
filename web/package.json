@@ -1,0 +1,39 @@
+{
+  "name": "zerotier-zui-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/fix-rule-compiler-mac.mjs",
+    "dev": "vite --host 0.0.0.0",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test:review": "node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@lezer/highlight": "1.2.5",
+    "@lucide/svelte": "1.69.0",
+    "bits-ui": "2.20.6",
+    "clipboard-copy": "4.0.1",
+    "ipaddr.js": "2.5.0",
+    "qrcode": "1.5.4",
+    "zerotier-rule-compiler": "1.2.2-2"
+  },
+  "devDependencies": {
+    "@noble/hashes": "1.8.0",
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "@types/qrcode": "^1.5.5",
+    "playwright": "1.64.1",
+    "svelte": "5.57.3",
+    "svelte-check": "4.7.8",
+    "typescript": "5.9.3",
+    "vite": "6.4.5"
+  }
+}

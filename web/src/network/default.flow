@@ -1,0 +1,9 @@
+# Allow IPv4, ARP and IPv6 traffic; behave as an Ethernet switch.
+drop
+  not ethertype ipv4
+  and not ethertype arp
+  and not ethertype ipv6
+;
+# Uncomment to prevent unmanaged IP addresses (also affects bridging).
+# drop not chr ipauth;
+accept;
